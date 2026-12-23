@@ -1,0 +1,13 @@
+{
+  "title": "Code for \"Span agreement against chance: explaining aspect sentiment in student reviews\"",
+  "upload_type": "software",
+  "description": "Code and result tables for the paper \"Span agreement against chance: explaining aspect sentiment in student reviews\". It trains aspect sentiment classifiers on EduRABSA, explains them with SHAP, LIME and Integrated Gradients, measures faithfulness by erasure against a random-ranking reference, scores span agreement against its exact chance level, and repeats the key measurements on the Coursera portion of OATS. The corpora are not redistributed; see README.md.",
+  "creators": [
+    {"name": "Dang, Binh Thanh", "affiliation": "Whitecliffe College, Auckland, New Zealand", "orcid": "0000-0001-9006-4101"},
+    {"name": "Do, Thi Phuong Thao", "affiliation": "Whitecliffe College, Auckland, New Zealand"},
+    {"name": "Le, Nhat Duy", "affiliation": "Industrial University of Ho Chi Minh City, Vietnam", "orcid": "0000-0001-9579-4082"}
+  ],
+  "license": "MIT",
+  "access_right": "open",
+  "keywords": ["aspect-based sentiment analysis", "explainable AI", "explanation evaluation", "EduRABSA", "span agreement"]
+}
