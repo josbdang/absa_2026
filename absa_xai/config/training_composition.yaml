@@ -1,0 +1,99 @@
+round: training_composition
+description: >-
+  The size-matched sub-domain composition ablation: two training sets of
+  identical size, one preserving the full training split's sub-domain
+  composition and one containing no teacher reviews, 5 seeds each, read out on
+  the teacher test stratum as an equivalence contrast at the null-calibrated
+  bound +/-0.0194.
+
+is_evidence_of: >-
+  the macro-F1 cost, on the teacher test stratum of EduRABSA, of removing the
+  teacher sub-domain from a training set of fixed size, for one fine-tuned
+  DeBERTa-v3 ASC model over 5 seeds
+is_not_evidence_of: >-
+  Cross-sub-domain generalisation contrast (this is NOT the arm and
+  may not be called one); anything about the university sub-domain; anything
+  outside EduRABSA; any claim whose interval would need to include the variance
+  of drawing a different composition-preserving subsample
+
+results_tree: main
+preregistration:
+  round_id: R5
+out_dir: runs/generalisation/training_composition
+
+readout:
+  stage: eval_r5
+  substage: training_composition
+  stratum: "teacher review"
+  primary: >-
+    TOST equivalence on the seed-paired difference in teacher-stratum macro-F1
+    between a2_matched and a2_noteacher, at the null-calibrated bound +/-0.0194
+    . A null is claimed by equivalence, never by a failed significance
+    test (Experimental rule 7).
+  bound: 0.0194
+  bound_source: >-
+    The smallest delta at which all ten known-null seed-vs-seed contrasts
+    on the TEACHER stratum return EQUIVALENT under the declared TOST. NOT the
+    +/-0.0077 full-test floor and NOT a bound chosen after the data were read.
+  secondary:
+    - "the same contrast on the FULL test set (free, same runs)"
+    - "seed-paired Wilcoxon over the 5 seed pairs"
+    - "exact McNemar per seed pair, instance level, on the teacher stratum"
+    - "review-clustered percentile bootstrap on the difference (B >= 2000)"
+
+checkpoint_policy:
+  retain: "every (condition, seed) run -- 10 checkpoints"
+  measured_size_mb: {deberta_v3: 735}
+  estimated_total_gb: 7.4
+
+phases:
+
+  a2_matched:
+    kind: grid
+    out_dir: runs/generalisation/training_composition/matched
+    hyperparams_from: runs/classifier_benchmark/hp/hp_winners.json
+    hyperparams_keys: [lr, batch_size]
+    checkpoint:
+      root: checkpoints
+      models: []
+      losses: []
+      seeds: []
+    defaults:
+      model: microsoft/deberta-v3-base
+      loss: wce
+      encoding: text_pair
+      train_csv: runs/generalisation/training_composition/data/train_matched.csv
+      epochs: 5
+      patience: 2
+      weight_decay: 0.01
+      max_length: 256
+      determinism: strict
+      g6_max_pairs: 0
+      g6_sample_seed: 0
+    grid:
+      seed: [42, 43, 44, 45, 46]
+
+  a2_noteacher:
+    kind: grid
+    out_dir: runs/generalisation/training_composition/noteacher
+    hyperparams_from: runs/classifier_benchmark/hp/hp_winners.json
+    hyperparams_keys: [lr, batch_size]
+    checkpoint:
+      root: checkpoints
+      models: []
+      losses: []
+      seeds: []
+    defaults:
+      model: microsoft/deberta-v3-base
+      loss: wce
+      encoding: text_pair
+      train_csv: runs/generalisation/training_composition/data/train_noteacher.csv
+      epochs: 5
+      patience: 2
+      weight_decay: 0.01
+      max_length: 256
+      determinism: strict
+      g6_max_pairs: 0
+      g6_sample_seed: 0
+    grid:
+      seed: [42, 43, 44, 45, 46]

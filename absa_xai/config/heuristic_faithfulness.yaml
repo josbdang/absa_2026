@@ -1,0 +1,49 @@
+round: heuristic_faithfulness
+description: >-
+  : hard-mask comprehensiveness and sufficiency of the proximity
+  and lexicon rankings used by the agreement baselines, scored through the explanation audit's own
+  scoring path on the explanation audit's champion and the explanation audit's test instances, with margins over the explanation audit's
+  random control and paired differences from the explanation audit's stored SHAP/LIME/IG values.
+is_evidence_of: >-
+  how much of the champion's predicted-class probability is removed (or kept)
+  when the top-k words of each heuristic ranking are masked, relative to the
+  random control and to each post-hoc explainer, per stratum and per k fraction,
+  on EduRABSA's test split
+is_not_evidence_of: >-
+  any confirmatory claim (is descriptive); any other model, corpus or
+  operator; plausibility; proximity on implicit aspects (random by construction)
+results_tree: main
+preregistration:
+  round_id: P-H1
+out_dir: runs/heuristic_faithfulness
+source_round:
+  config: absa_xai/config/explanation_audit.yaml
+  config_hash: 50a0beb42bce76b3
+  attributions: runs/explanation_audit/attributions/attributions.jsonl
+  faithfulness_rows: runs/explanation_audit/rows/faithfulness.csv
+  smoke_val_rows: runs/explanation_audit/gates/faithfulness_smoke_val.csv
+  rescore_stored: [shap, lime, ig, random]
+  expected_n_test: 10537
+  expected_n_explicit: 9624
+  expected_n_implicit: 913
+heuristic_faithfulness:
+  seal_stage: eval_r7
+  heuristics: [proximity, lexicon_vader]
+  tie_draws: 5
+  tie_seed: 20260901
+  scoring_overrides:
+    operators: [mask]
+    soft_draws: 0
+  bootstrap:
+    n_resamples: 20000
+    seed: 42
+    alpha: 0.05
+  reproduction:
+    max_abs_value_diff: 0.0001
+  pilot:
+    split: val
+    n_instances: 400
+    sample_seed: 20261207
+    out_dir: runs_smoke/heuristic_faithfulness_pilot
+    min_changed_fraction: 0.95
+phases: {}

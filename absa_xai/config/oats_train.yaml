@@ -1,0 +1,52 @@
+round: oats_train
+description: >-
+  One DeBERTa-v3 aspect sentiment classifier per seed on OATS-Coursera, at
+  EduRABSA's champion operating point, selected on OATS validation. The model
+  the OATS replication faithfulness audit explains.
+
+is_evidence_of: >-
+  the validation macro-F1 of one fine-tuned DeBERTa-v3 ASC model on
+  OATS-Coursera over 5 seeds, and the aspect-conditioning (G6) of that model on
+  a sentence-annotated corpus
+is_not_evidence_of: >-
+  any cross-corpus accuracy comparison with EduRABSA (different annotation unit,
+  different label set, different implicit rate); OATS's best achievable
+  accuracy, since the operating point is inherited rather than searched;
+  anything about OATS's non-education domains or about its `tuples/` files
+
+results_tree: main
+preregistration:
+  round_id: R5-OATS
+out_dir: runs/oats_replication/train
+
+checkpoint_policy:
+  retain: "every seed -- 5 checkpoints, ~3.7 GB"
+  measured_size_mb: {deberta_v3: 735}
+  estimated_total_gb: 3.7
+
+phases:
+
+  oats_headline:
+    kind: grid
+    out_dir: runs/oats_replication/train
+    hyperparams_from: runs/classifier_benchmark/hp/hp_winners.json
+    hyperparams_keys: [lr, batch_size]
+    checkpoint:
+      root: checkpoints
+      models: []
+      losses: []
+      seeds: []
+    defaults:
+      model: microsoft/deberta-v3-base
+      loss: wce
+      encoding: text_pair
+      data_variant: oats
+      epochs: 5
+      patience: 2
+      weight_decay: 0.01
+      max_length: 256
+      determinism: strict
+      g6_max_pairs: 0
+      g6_sample_seed: 0
+    grid:
+      seed: [42, 43, 44, 45, 46]

@@ -1,0 +1,353 @@
+round: oats_explanation_audit
+description: >-
+  The OATS replication stage d: post-hoc explanation faithfulness, agreement and
+  plausibility for the OATS-Coursera champion, over the whole OATS test
+  split, with the mandatory random-attribution control and the implicit-target
+  stratum reported separately from the explicit one.
+
+results_tree: main
+preregistration:
+  round_id: R5-OATS
+is_evidence_of: >-
+  the faithfulness (hard and soft sufficiency/comprehensiveness, within-model
+  AOPC at the OATS k schedule), the mutual agreement, and the plausibility
+  against annotated opinion phrases of SHAP, LIME, Integrated Gradients and a
+  random control, for one fine-tuned DeBERTa-v3 ASC model on the sealed
+  OATS-Coursera test split, reported separately for implicit-target and
+  explicit-target instances
+is_not_evidence_of: >-
+  any numeric sufficiency/comprehensiveness/AOPC comparison with EduRABSA (the
+  k schedules differ by declaration, so the operator itself changed); any
+  macro-F1, plausibility-coverage or per-aspect-category comparison across the
+  two corpora; any cross-model faithfulness claim; OATS's best achievable
+  accuracy; anything about aspect extraction; anything about OATS's
+  non-education domains or its `tuples/` files; any human judgement of
+  explanation quality
+
+out_dir: runs/oats_replication/faithfulness
+
+corpus:
+  name: oats
+  split_prefix: oats_
+  seal_family: oats
+  eval_stage: eval_oats_replication
+  champion_preds_dir: runs/oats_replication/train/preds
+
+champion:
+  records_dir: runs/oats_replication/train
+  arm_rule: "fixed:deberta-v3-base_wce_text_pair_oats"
+  resolved_arm: deberta-v3-base_wce_text_pair_oats
+  seed_rule: val_best_seed_within_arm
+  resolved_seed: 46
+  checkpoint: runs/oats_replication/train/checkpoints/deberta-v3-base_wce_text_pair_oats_seed46
+  model: microsoft/deberta-v3-base
+  encoding: text_pair
+  max_length: 256
+
+seed_sensitivity:
+  enabled: false
+  note: >-
+    A11 is not declared under. The four further seeds exist on
+    disk, so the arm is affordable; it is omitted because an arm explained
+    inside the ONE test-split read that no declared prediction adjudicates is an
+    undeclared analysis behind a spent seal. Adding it is a deliberate decision and
+    would need an entry first.
+
+preadapted:
+  enabled: false
+  note: >-
+    A12 is an EduRABSA arm and is not declared for OATS. No
+    pre-adapted OATS checkpoint exists and none is trained by this round.
+
+truncation_stratum:
+  enabled: false
+  note: >-
+    MEASURED EMPTY, not dropped by preference. stratum keeps only
+    instances that truncate at `max_length`. Tokenised with the champion
+    checkpoint's own tokenizer in `text_pair` form over all 6,135 OATS
+    train+val instances (under a closed SealGuard), the longest input is 163
+    tokens and ZERO instances reach 256, so the stratum has no population on
+    this corpus by construction. Enabling it would write an empty file and
+    invite a reader to compare an empty OATS cell with the explanation audit's populated one.
+
+sample:
+  split: test
+  strata: [explicit, implicit]
+  primary_stratum: all
+  n: null
+  expected_n: 1077
+
+implicit_stratum:
+  measure: true
+  pool_with_explicit: false
+  expected_n: 520
+  note: >-
+    The implicit-TARGET stratum is whole reason for existing and is never
+    pooled with the explicit one. Three asymmetries meet here exactly as they do
+    on EduRABSA: there is no aspect span to attribute to, so the aspect
+    exclusion policy is a structural no-op and the maskable set is the whole
+    sentence; the gold opinion phrase often exists anyway, so plausibility is
+    defined where the target is not (1,964 of 2,713 implicit-target instances
+    corpus-wide carry one, 72.4%); and the stratum is 4x larger in share than
+    EduRABSA's. The realised per-stratum n is PRINTED beside every verdict.
+
+explainers: [shap, lime, ig, random]
+
+explainer_config:
+  shap:
+    max_evals: 500
+    fixed_context: null
+    batch_size: 64
+    collapse_mask_token: false
+  lime:
+    num_samples: 2000
+    kernel_width: 25
+    distance_metric: cosine
+  ig:
+    n_steps: 50
+    internal_batch_size: 16
+  random: {}
+
+explainer_seed: 20260901
+
+faithfulness:
+  k_fractions: [0.15, 0.30, 0.45, 0.60]
+  operators: [mask, delete]
+  primary_operator: mask
+  exclude_aspect: true
+  rank_by_absolute: false
+  soft_draws: 20
+  soft_seed: 20260901
+  mask_token: null
+  control_draws: 5
+  note: >-
+    Hard erasure is the primary operator and the soft probabilistic-masking
+    variant is computed alongside it (declared answer to the
+    out-of-distribution critique of deletion metrics). are
+    all declared on the HARD `mask` AOPC-comprehensiveness column; the soft
+    columns are written and carry no declared OATS contrast.
+
+bootstrap:
+  estimator: review_clustered_percentile
+  implemented_by: absa_xai.metrics.cluster_bootstrap_statistic
+  clusters: review_id
+  n_resamples: 20000
+  seed: 20260917
+  nested_intervals_share_one_stream: true
+  refusal_is_not_a_pass: true
+  note: >-
+    Reads BOTH a 95% and a 90% interval and they must come from the SAME
+    resample stream at this seed, so the 90% is nested inside the 95% by
+    construction rather than by luck. An interval that cannot be computed is a
+    REFUSAL -- the arm returns INCONCLUSIVE and prints the reason -- and is
+    never silently counted as non-separating. THE CLUSTER COUNTS: 341 reviews in
+    the test split; 1,702 opinion-bearing reviews corpus-wide (NOT 8,278,
+    NOT 7,869). An OATS interval that resamples INSTANCES is wrong by
+    construction: 4.6 sentences share a review on average.
+
+plausibility:
+  gold_field: opinion
+  primary_evaluated_set: all_words
+  also_report: maskable
+  metrics: [token_f1, iou_f1, auprc]
+  note: >-
+    COVERAGE IS NOT 100% ON THIS CORPUS AND THE DENOMINATOR IS PRINTED EVERY
+    TIME. 1,277 of the 1,597 test instances carry a gold rationale
+    (oats_manifest.json -> splits.test.with_gold_rationale); corpus-wide the
+    figure is 78.55% (6,181/7,869) against EduRABSA's 100%. Instances with no
+    annotated opinion phrase are EXCLUDED from correlation and their n is
+    reported beside it. The locator is instrument and is CONFIRMED at
+    0.9945 [0.9920, 0.9963] on OATS train+val, with a known, quantified failure
+    mode: on the 57 instances whose opinion string repeats it picks the wrong
+    occurrence 45.6% of the time, i.e. ~1.2% of instances carry AUPRC noise of
+    known size and known direction (understating plausibility).
+
+agreement:
+  suite: [feature_agreement, rank_agreement, sign_agreement,
+          signed_rank_agreement, kendall_tau_b, spearman_rho, top_k_jaccard]
+  include_random_pairs: true
+  carries_registered_contrast: false
+  note: >-
+    WRITTEN BUT NOT ADJUDICATED. declares no agreement prediction,
+    and the stability arm that would bound LIME's own seed noise is not run
+    here, so an OATS explainer-pair agreement number has no measured floor to be
+    read against. These rows are descriptive; no verdict word is assigned to
+    them and none may be assigned later without a new declaration.
+
+gates:
+  g7a_min_changed_fraction: 0.95
+  g7b_min_non_degenerate_fraction: 0.95
+  g7b_min_participation_ratio_separation: 0.15
+  max_k_ge_n_maskable_fraction: 0.10
+  power_smoke_n_implicit: 30
+  g10_required: true
+  min_group_n: 30
+  min_group_n_basis: instances
+
+power:
+  statistic: >-
+    the 95% half-width of the paired per-instance difference (explainer minus
+    random) in AOPC-comprehensiveness under the `mask` operator, on the named
+    stratum, MAXIMISED over the three explainers -- maximised because the clause
+    must hold for the explainer it is hardest for
+  evidence_file: gates/power_projection_val.csv
+  adaptation_scope: none
+  registered_effect_size: 0.025
+  implicit_half_width_inconclusive_above: 0.025
+  note: >-
+    INCONCLUSIVE branch is a DECLARED, LIVE OUTCOME, predicted at 0.45:
+    341 clusters may be unable to separate D_rand from +/-0.025 in either
+    direction. The projection this block names is measured on VALIDATION before
+    the test split opens, so that outcome is faced in advance rather than discovered
+    afterwards. It is a POWER STATEMENT, not a failure.
+
+contrast_registry:
+  records_dir: runs/oats_replication/train
+  declared_in_entry: [PO1, PO2, PO2D, PO3]
+  contrasts:
+
+    PO1:
+      question: "Does each explainer separate from the random-attribution
+                 control on AOPC-comprehensiveness (hard `mask`), on the
+                 ALL-INSTANCES stratum? (the mandatory sanity arm)"
+      arms_rule: "fixed:deberta-v3-base_wce_text_pair_oats"
+      arms: [deberta-v3-base_wce_text_pair_oats]
+      explainers: [[shap, random], [lime, random], [ig, random]]
+      unit: "OATS test instance (all-instances stratum), paired within
+              instance; clusters = OATS review_id, 341 in this split"
+      n: 1597
+      test_or_interval: "review-clustered PERCENTILE bootstrap 95% CI of
+                         (explainer - random), B = 20000, bootstrap_seed
+                         20260917, paired on the same instances. The rule reads
+                         the LOWER bound (ci95_lo > 0). S = the number of
+                         explainers whose lower bound exceeds 0; CONFIRMED iff
+                         S = 3, PARTIAL iff S in {1,2} (named), REFUTED iff
+                         S = 0. An interval that cannot be computed makes the
+                         arm INCONCLUSIVE and is never counted as
+                         non-separating."
+      sidedness: "the interval is two-sided at 95% and the rule reads its lower
+                  bound, i.e. one-sided at alpha = 0.025 -- as declared"
+      correction_family: "NONE, and the reason is that there is nothing to
+                          correct: this branch produces no p-value, so `Holm
+                          across {shap,lime,ig}` was not implementable (the
+                          Defect). Multiplicity is carried by the
+                          INTERSECTION requirement S = 3 in the CONFIRMED
+                          branch; the PARTIAL branch is three UNCORRECTED
+                          marginal statements and is reported as such."
+
+    PO2:
+      question: "Does the explanation audit's implicit-stratum control reversal REPLICATE at
+                 sentence level on OATS? (the arm's reason for existing)"
+      arms_rule: "fixed:deberta-v3-base_wce_text_pair_oats"
+      arms: [deberta-v3-base_wce_text_pair_oats]
+      explainers: [[random, random]]
+      unit: "stratum contrast WITHIN the random control on one model:
+              D_rand = AOPC-comprehensiveness(random | implicit) minus
+              AOPC-comprehensiveness(random | explicit), expected 520 implicit
+              against 1,077 explicit, clusters = review_id"
+      n: 1597
+      test_or_interval: "review-clustered PERCENTILE bootstrap on D_rand,
+                         B = 20000, bootstrap_seed 20260917, unpaired strata
+                         within ONE clustered resample stream. The 95% and 90%
+                         intervals are read from THAT SAME stream, so the 90% is
+                         nested by construction. Decision rule, FIRST MATCH
+                         WINS: (1) REPLICATES iff the 95% lower bound > 0;
+                         (2) DOES NOT REPLICATE iff the 90% CI lies wholly
+                         inside (-0.025, +0.025); (3) INCONCLUSIVE otherwise.
+                         When 1 and 2 are both satisfied the verdict is
+                         REPLICATES and every caption must also state that the
+                         gap is within the negligibility bound."
+      sidedness: "two-sided interval; branch 1 reads the lower bound and branch
+                  2 is an EQUIVALENCE claim at a pre-declared +/-0.025, read as
+                  the interval form of a TOST at alpha = 0.05 -- a null is never
+                  claimed from a failed significance test (experimental rule 7)"
+      correction_family: "none -- one quantity, one stream, one interval pair;
+                          there is no family to correct over"
+
+    PO2D:
+      question: "Does D_rand survive matching on evidence density? (
+                 MANDATORY COMPANION, run whatever the verdict)"
+      arms_rule: "fixed:deberta-v3-base_wce_text_pair_oats"
+      arms: [deberta-v3-base_wce_text_pair_oats]
+      explainers: [[random, random]]
+      unit: "decile of the gold-opinion-span-to-sentence word ratio, computed
+              over test instances carrying a gold rationale (expected
+              1,277 of 1,597); the 320 instances without one form a separate,
+              labelled cell"
+      n: 1277
+      test_or_interval: "D_rand recomputed within each density decile, with a
+                         review-clustered percentile bootstrap 95% CI per
+                         decile, B = 20000, bootstrap_seed 20260917. The
+                         read-out is the DIRECTION across deciles. Its EduRABSA
+                         counterpart is a separate within-model analysis
+                         on banked rows and is NOT part of this round; the two
+                         are compared as directions, never as magnitudes, and
+                         are never merged into one number."
+      sidedness: "n/a -- companion analysis, no verdict word is assigned"
+      correction_family: "none -- companion. Declared here so that the
+                          statistic cannot be chosen after the tables exist:
+                          `mandatory companion` is not a licence to pick."
+
+    PO3:
+      question: "Does the instance-level correlation between faithfulness and
+                 plausibility stay below 0.5 in absolute value? (mirroring
+                 R3's P13)"
+      arms_rule: "fixed:deberta-v3-base_wce_text_pair_oats"
+      arms: [deberta-v3-base_wce_text_pair_oats]
+      explainers: [[shap, shap], [lime, lime], [ig, ig]]
+      unit: "OATS test instance carrying a gold rationale: the
+              per-instance pair (AOPC-comprehensiveness under `mask`, rationale
+              AUPRC), one rho per explainer; clusters = review_id"
+      n: 1277
+      test_or_interval: "Spearman rho per explainer with a review-clustered
+                         PERCENTILE bootstrap 95% CI, B = 20000, bootstrap_seed
+                         20260917, paired per instance. CONFIRMED iff for ALL
+                         THREE the interval lies wholly inside (-0.5, +0.5);
+                         REFUTED iff for ANY the interval lies wholly outside
+                         [-0.5, +0.5]; PARTIAL otherwise. A degenerate AUPRC
+                         column that makes rho or its interval uncomputable
+                         makes the arm INCONCLUSIVE with the reason printed, and
+                         is never counted as inside the bound."
+      sidedness: "two-sided -- the rule is on the interval's position relative
+                  to (-0.5, +0.5), so a strong NEGATIVE correlation
+                  (faithful exactly where implausible) can refute the statement
+                  rather than returning PARTIAL"
+      correction_family: "none -- the rule reads an INTERVAL and an interval
+                          yields no p-value. `scipy` returns an
+                          UNCLUSTERED asymptotic p that no rule here uses and it
+                          is not corrected. CONFIRMED is an intersection over
+                          the three explainers; PARTIAL reports three
+                          UNCORRECTED marginals."
+
+comparability:
+  legitimate:
+    - explainer vs the mandatory random-attribution control, within OATS
+    - explainer vs explainer, within OATS
+    - implicit-target vs explicit-target stratum, within OATS
+    - the SIGN and DIRECTION of the explanation audit contrast, and the within-corpus RANKING
+      of explainers
+  not_legitimate:
+    - any numeric sufficiency / comprehensiveness / AOPC value compared across
+      the two corpora -- the k schedules differ BY REGISTRATION, so the operator
+      itself changed and not merely the model
+    - macro-F1 printed beside the classifier benchmark's or the explanation audit's
+    - plausibility coverage compared across corpora (100% vs 78.55%)
+    - per-aspect-category breakdowns across corpora (30 OATS categories, no
+      mapping exists and none is invented)
+    - anything indexed by review_type (degenerate on OATS) or by
+      overall_sentiment (None throughout)
+
+inference:
+  batch_size: 64
+
+phases: {}
+
+outputs:
+  attributions: attributions/
+  faithfulness: rows/faithfulness.csv
+  agreement: rows/agreement.csv
+  plausibility: rows/plausibility.csv
+  binding: rows/binding.csv
+  gates: gates/
+  summary: EVAL_SUMMARY.json
+  done_marker: DONE

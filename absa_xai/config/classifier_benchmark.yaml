@@ -1,0 +1,189 @@
+round: classifier_benchmark
+description: >-
+  The controlled encoder benchmark: 4 encoders x {CE, class-weighted CE, focal
+  (alpha-free, gamma=2)} x 5 seeds, plus a post-hoc decision rule over each CE
+  checkpoint, the non-neural floors, an LLM baseline, the document-level
+  reference arm and an ABSA-pre-adapted explore arm.
+
+is_evidence_of: >-
+  relative accuracy and calibration of four encoders under four imbalance
+  treatments on EduRABSA ASC, with 5-seed uncertainty and a test
+  evaluation performed once
+is_not_evidence_of: >-
+  state-of-the-art ABSA; anything about aspect extraction; anything about
+  explanation quality, faithfulness or plausibility; any claim about the
+  pre-adapted arm's accuracy being budget-matched
+
+results_tree: main
+preregistration:
+  round_id: R1
+checkpoint_policy:
+  retain: "every (model, loss, seed) run of the headline, doclevel,
+    doclevel_overall and preadapted phases -- 75 checkpoints"
+  hp_phase: "no checkpoints"
+  measured_size_mb: {roberta: 475, deberta_v3: 735, bert: 440, distilbert: 265}
+  estimated_total_gb: 37
+  fallback_if_disk_short: "set phases.headline.checkpoint.losses to [ce] (~10 GB)"
+
+evaluation:
+  min_group_n: 30
+  bootstrap_resamples: 2000
+  nonneural_arms: [majority, svm_tfidf, vader]
+  nonneural_seeds:
+    majority: [42]
+    svm_tfidf: [42, 43, 44, 45, 46]
+    vader: [42]
+
+phases:
+
+  hp:
+    kind: grid
+    out_dir: runs/classifier_benchmark/hp
+    tag_keys: [lr, batch_size]
+    defaults:
+      loss: ce
+      encoding: text_pair
+      seed: 42
+      epochs: 5
+      patience: 2
+      weight_decay: 0.01
+      max_length: 256
+      determinism: strict
+      g6_max_pairs: 0
+      g6_sample_seed: 0
+    grid:
+      model: [bert-base-uncased, roberta-base, microsoft/deberta-v3-base, distilbert-base-uncased]
+      lr: [0.00002, 0.00003]
+      batch_size: [16, 32]
+
+  g3_replay:
+    kind: replay
+    authoritative: true
+    out_dir: runs_smoke/classifier_g3_replay
+    defaults:
+      model: roberta-base
+      loss: ce
+      encoding: text_pair
+      seed: 42
+      lr: 0.00002
+      batch_size: 16
+      weight_decay: 0.01
+      epochs: 5
+      patience: 2
+      max_length: 256
+      train_frac: 1.0
+      g6_max_pairs: 0
+      g6_sample_seed: 0
+      determinism: strict
+
+  headline:
+    kind: grid
+    out_dir: runs/classifier_benchmark/headline
+    hyperparams_from: runs/classifier_benchmark/hp/hp_winners.json
+    hyperparams_keys: [lr, batch_size]
+    checkpoint:
+      root: checkpoints
+      models: []
+      losses: []
+      seeds: []
+    defaults:
+      encoding: text_pair
+      epochs: 5
+      patience: 2
+      weight_decay: 0.01
+      max_length: 256
+      determinism: strict
+      g6_max_pairs: 0
+      g6_sample_seed: 0
+    grid:
+      model: [bert-base-uncased, roberta-base, microsoft/deberta-v3-base, distilbert-base-uncased]
+      loss: [ce, wce, focal_g2]
+      seed: [42, 43, 44, 45, 46]
+
+  doclevel:
+    kind: grid
+    out_dir: runs/classifier_benchmark/doclevel
+    hyperparams_from: runs/classifier_benchmark/hp/hp_winners.json
+    hyperparams_keys: [lr, batch_size]
+    checkpoint:
+      root: checkpoints
+      models: []
+      losses: []
+      seeds: []
+    defaults:
+      model: roberta-base
+      loss: ce
+      encoding: text_pair
+      aspect_input: none
+      epochs: 5
+      patience: 2
+      weight_decay: 0.01
+      max_length: 256
+      determinism: strict
+      g6_max_pairs: 0
+      g6_sample_seed: 0
+    grid:
+      seed: [42, 43, 44, 45, 46]
+
+  doclevel_overall:
+    kind: grid
+    out_dir: runs/classifier_benchmark/doclevel_overall
+    hyperparams_from: runs/classifier_benchmark/hp/hp_winners.json
+    hyperparams_keys: [lr, batch_size]
+    checkpoint:
+      root: checkpoints
+      models: []
+      losses: []
+      seeds: []
+    defaults:
+      model: roberta-base
+      loss: ce
+      encoding: text_pair
+      aspect_input: none
+      data_variant: doclevel_overall
+      epochs: 5
+      patience: 2
+      weight_decay: 0.01
+      max_length: 256
+      determinism: strict
+      g6_max_pairs: 0
+      g6_sample_seed: 0
+    grid:
+      seed: [42, 43, 44, 45, 46]
+
+  preadapted:
+    kind: grid
+    out_dir: runs/classifier_benchmark/preadapted
+    hyperparams_from: runs/classifier_benchmark/hp/hp_winners.json
+    hyperparams_keys: [lr, batch_size]
+    checkpoint:
+      root: checkpoints
+      models: []
+      losses: []
+      seeds: []
+    defaults:
+      model: yangheng/deberta-v3-base-absa-v1.1
+      loss: ce
+      encoding: text_pair
+      epochs: 5
+      patience: 2
+      weight_decay: 0.01
+      max_length: 256
+      determinism: strict
+      g6_max_pairs: 0
+      g6_sample_seed: 0
+    grid:
+      seed: [42, 43, 44, 45, 46]
+
+llm_baseline:
+  status: NOT_WIRED_YET
+  models: [qwen2.5:7b-instruct, llama3.1:8b-instruct]
+  modes: [zero_shot, few_shot]
+  constrained_output: "one token from {positive, negative, neutral}"
+  n_shots: 8
+  shot_source: "train split only, fixed by seed, printed in the round record"
+  note: >-
+    Framing: encoders remain preferable at equal or lower inference cost
+    and, unlike prompted LLMs, expose gradients and token attributions -- which
+    is what makes the faithfulness analysis possible at all. The result is
+    reported prominently whichever way it lands (P10).

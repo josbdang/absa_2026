@@ -1,0 +1,88 @@
+round_dir: ig500_category_eval
+round_id: REV-1
+seal_stage: eval_rev1
+
+is_evidence_of: >-
+  Frozen per-instance test outputs for the lean revision: (A) the
+  original audited model (the classifier benchmark headline, seed 42) re-explained with IG at 500
+  Gauss-Legendre nodes, with its the explanation audit-schema faithfulness / plausibility / binding /
+  agreement rows, exact span chance on both the explanation audit universes and IG completeness
+  telemetry; (B) the validation-selected aspect+category model (seed 46) explained
+  with IG 500, SHAP 500, LIME 2,000 (one seed, the explanation audit scheme) and the explanation audit random
+  control, same rows; (C) test predictions of all five seeds of aspect_category
+  and category_only (category_only seed 45 is the selected checkpoint) and of the
+  original seed 42.
+is_not_evidence_of: >-
+  Prospective confirmation (the EduRABSA test split has four historical
+  openings; this is a post-test descriptive / sensitivity round under an analysis
+  contract). Any cross-model faithfulness magnitude (rule 6b: each model
+  is read only against its own random reference). A deployable model (the gold
+  category is an oracle input). A paired inference from two single checkpoints.
+
+model:
+  encoding: text_pair
+  max_length: 256
+  batch_size: 64
+
+selection_record: runs/category_model_training/selection.json
+
+checkpoints:
+  original_s42:        {path: runs/classifier_benchmark/headline/checkpoints/deberta-v3-base_wce_text_pair_seed42, target_input: aspect, seed: 42, val_preds: runs/classifier_benchmark/headline/preds/deberta-v3-base_wce_text_pair_seed42.csv}
+  aspect_category_s42: {path: runs/category_model_training/train/checkpoints/deberta-v3-base_wce_text_pair_tgt-aspect_category_seed42, target_input: aspect_category, seed: 42, val_preds: runs/category_model_training/train/preds/deberta-v3-base_wce_text_pair_tgt-aspect_category_seed42.csv}
+  aspect_category_s43: {path: runs/category_model_training/train/checkpoints/deberta-v3-base_wce_text_pair_tgt-aspect_category_seed43, target_input: aspect_category, seed: 43, val_preds: runs/category_model_training/train/preds/deberta-v3-base_wce_text_pair_tgt-aspect_category_seed43.csv}
+  aspect_category_s44: {path: runs/category_model_training/train/checkpoints/deberta-v3-base_wce_text_pair_tgt-aspect_category_seed44, target_input: aspect_category, seed: 44, val_preds: runs/category_model_training/train/preds/deberta-v3-base_wce_text_pair_tgt-aspect_category_seed44.csv}
+  aspect_category_s45: {path: runs/category_model_training/train/checkpoints/deberta-v3-base_wce_text_pair_tgt-aspect_category_seed45, target_input: aspect_category, seed: 45, val_preds: runs/category_model_training/train/preds/deberta-v3-base_wce_text_pair_tgt-aspect_category_seed45.csv}
+  aspect_category_s46: {path: runs/category_model_training/train/checkpoints/deberta-v3-base_wce_text_pair_tgt-aspect_category_seed46, target_input: aspect_category, seed: 46, val_preds: runs/category_model_training/train/preds/deberta-v3-base_wce_text_pair_tgt-aspect_category_seed46.csv}
+  category_only_s42:   {path: runs/category_model_training/train/checkpoints/deberta-v3-base_wce_text_pair_tgt-category_only_seed42, target_input: category_only, seed: 42, val_preds: runs/category_model_training/train/preds/deberta-v3-base_wce_text_pair_tgt-category_only_seed42.csv}
+  category_only_s43:   {path: runs/category_model_training/train/checkpoints/deberta-v3-base_wce_text_pair_tgt-category_only_seed43, target_input: category_only, seed: 43, val_preds: runs/category_model_training/train/preds/deberta-v3-base_wce_text_pair_tgt-category_only_seed43.csv}
+  category_only_s44:   {path: runs/category_model_training/train/checkpoints/deberta-v3-base_wce_text_pair_tgt-category_only_seed44, target_input: category_only, seed: 44, val_preds: runs/category_model_training/train/preds/deberta-v3-base_wce_text_pair_tgt-category_only_seed44.csv}
+  category_only_s45:   {path: runs/category_model_training/train/checkpoints/deberta-v3-base_wce_text_pair_tgt-category_only_seed45, target_input: category_only, seed: 45, val_preds: runs/category_model_training/train/preds/deberta-v3-base_wce_text_pair_tgt-category_only_seed45.csv}
+  category_only_s46:   {path: runs/category_model_training/train/checkpoints/deberta-v3-base_wce_text_pair_tgt-category_only_seed46, target_input: category_only, seed: 46, val_preds: runs/category_model_training/train/preds/deberta-v3-base_wce_text_pair_tgt-category_only_seed46.csv}
+
+arms:
+  original_s42:
+    explainers: [ig, random]
+    selected_by: The explanation audit champion rule (explanation_audit.yaml champion block)
+  aspect_category_s46:
+    explainers: [shap, lime, ig, random]
+    selected_by: selection_record aspect_category.selected_seed
+
+explainer_config:
+  shap:
+    max_evals: 500
+    fixed_context: null
+    batch_size: 64
+    collapse_mask_token: false
+  lime:
+    num_samples: 2000
+    kernel_width: 25
+    distance_metric: cosine
+  ig:
+    n_steps: 500
+    internal_batch_size: 16
+    method: gausslegendre
+  random: {}
+
+explainer_seed: 20260901
+
+faithfulness:
+  k_fractions: [0.05, 0.10, 0.20, 0.50]
+  operators: [mask, delete]
+  primary_operator: mask
+  exclude_aspect: true
+  rank_by_absolute: false
+  soft_draws: 20
+  soft_seed: 20260901
+  mask_token: null
+  control_draws: 5
+
+r3_reference:
+  config: absa_xai/config/explanation_audit.yaml
+  faithfulness_rows: runs/explanation_audit/rows/faithfulness.csv
+  plausibility_rows: runs/explanation_audit/rows/plausibility.csv
+
+pilot:
+  n_instances: 40
+  sample_seed: 20261209
+  test_n_explicit: 9624
+  test_n_implicit: 913

@@ -1,0 +1,513 @@
+round: explanation_audit
+description: >-
+  Stage D: post-hoc explanation faithfulness, agreement and plausibility for
+  The classifier benchmark's champion ASC model on the full explicit-aspect test set, with the
+  mandatory random-attribution control and the implicit-aspect stratum reported
+  separately.
+
+results_tree: main
+preregistration:
+  round_id: R3
+is_evidence_of: >-
+  the faithfulness (hard and soft sufficiency/comprehensiveness, within-model
+  AOPC), the mutual agreement, and the plausibility against annotated opinion
+  spans of SHAP, LIME, Integrated Gradients and a random control, for one
+  fine-tuned DeBERTa-v3 ASC model on EduRABSA's test split, reported
+  separately for explicit and implicit aspects
+is_not_evidence_of: >-
+  any cross-model faithfulness comparison (AOPC is model-sensitive and NAOPC is
+  not implemented); explanation quality for any model other than the champion;
+  anything about aspect extraction; anything outside EduRABSA; any human
+  judgement of explanation quality
+
+out_dir: runs/explanation_audit
+
+champion:
+  records_dir: runs/classifier_benchmark
+  arm_rule: val_best_arm
+  resolved_arm: deberta-v3-base_wce_text_pair
+  seed_rule: val_best_seed_within_arm
+  resolved_seed: 42
+  resolved_val_macro_f1: 0.751395956595621
+  checkpoint: runs/classifier_benchmark/headline/checkpoints/deberta-v3-base_wce_text_pair_seed42
+  model: microsoft/deberta-v3-base
+  encoding: text_pair
+  max_length: 256
+  note: >-
+    The champion ARM was fixed from validation and its 5-seed validation
+    mean 0.7481307255294677 is inside both candidate tie thresholds, which is why
+    it had to be named by a declared rule rather than by inspection. Reported
+    with that caveat wherever the explanation audit says "the champion".
+
+seed_sensitivity:
+  enabled: true
+  seeds: [43, 44, 45, 46]
+  n_instances: 500
+  sample_seed: 20260901
+  explore: true
+
+sample:
+  split: test
+  strata: [explicit, implicit]
+  primary_stratum: explicit
+  n: null
+  expected_n: 9624
+
+implicit_stratum:
+  measure: true
+  pool_with_explicit: false
+  expected_n: 913
+  note: >-
+    Three structural asymmetries meet here and the tables must not blur them:
+    (i) there is no aspect span to attribute to; (ii) the gold opinion
+    span usually EXISTS anyway, so plausibility is defined where the aspect is
+    not; (iii) the aspect-exclusion policy is a structural NO-OP, so the
+    maskable set is the whole review.
+
+truncation_stratum:
+  enabled: true
+  split: train
+  max_n: 250
+  only_truncating: true
+  never_pool: true
+
+explainers: [shap, lime, ig, random]
+
+explainer_config:
+  shap:
+    max_evals: 500
+    fixed_context: null
+    batch_size: 64
+    collapse_mask_token: false
+  lime:
+    num_samples: 2000
+    kernel_width: 25
+    distance_metric: cosine
+  ig:
+    n_steps: 50
+    internal_batch_size: 16
+  random: {}
+
+explainer_seed: 20260901
+stability:
+  explainers: [lime]
+  seeds: [20260901, 20260902, 20260903]
+  n_instances: 1000
+  assert_seed_independent: [shap, ig]
+  cross_explainers: [shap, ig]
+  seed_independence_tolerance: 0.000001
+
+faithfulness:
+  k_fractions: [0.05, 0.10, 0.20, 0.50]
+  operators: [mask, delete]
+  primary_operator: mask
+  exclude_aspect: true
+  rank_by_absolute: false
+  soft_draws: 20
+  soft_seed: 20260901
+  mask_token: null
+  control_draws: 5
+
+plausibility:
+  gold_field: opinion
+  primary_evaluated_set: all_words
+  also_report: maskable
+  metrics: [token_f1, iou_f1, auprc]
+
+agreement:
+  suite: [feature_agreement, rank_agreement, sign_agreement,
+          signed_rank_agreement, kendall_tau_b, spearman_rho, top_k_jaccard]
+  include_random_pairs: true
+
+gates:
+  g7a_min_changed_fraction: 0.95
+  g7b_min_non_degenerate_fraction: 0.95
+  g7b_min_participation_ratio_separation: 0.15
+  max_k_ge_n_maskable_fraction: 0.10
+  g10_required: true
+  min_group_n: 30
+  min_group_n_basis: instances
+
+power:
+  statistic: >-
+    the 95% half-width of the paired per-instance difference (explainer minus
+    random) in AOPC-comprehensiveness under the `mask` operator, on the named
+    stratum, MAXIMISED over the three explainers -- maximised because the clause
+    must hold for the explainer it is hardest for
+  evidence_file: gates/power_projection_val.csv
+  registered_effect_size: 0.02
+  adaptation_scope: confirmation_only
+  implicit_half_width_inconclusive_above: 0.015
+
+contrast_registry:
+  records_dir: runs/classifier_benchmark
+  declared_in_entry: [F1, F1s, F1soft, F2, F3, F3e, P1, P1i, P2, P3, A1, A1t,
+                      A1g, C1, O1, S1, Q1, X1, X2]
+  contrasts:
+
+    F1:
+      question: "Does each explainer separate from the random control on
+                 comprehensiveness (hard mask), on the explicit stratum?"
+      arms_rule: val_best_arm
+      arms: [deberta-v3-base_wce_text_pair]
+      explainers: [[shap, random], [lime, random], [ig, random]]
+      unit: "test instance (explicit stratum), paired within instance"
+      n: 9624
+      test_or_interval: "review-clustered paired bootstrap 95% CI on the mean
+                         difference, B = 20000; Wilcoxon signed-rank as the
+                         declared companion"
+      sidedness: "two-sided -- an explainer BELOW random is among the most
+                  important things this round could report, and a one-sided test
+                  cannot see it"
+      correction_family: "Holm across the 3 explainer-vs-random pairs"
+
+    F2:
+      question: "Do the explainers differ from each other on comprehensiveness?"
+      arms_rule: val_best_arm
+      arms: [deberta-v3-base_wce_text_pair]
+      explainers: [[shap, lime], [shap, ig], [lime, ig]]
+      unit: "test instance (explicit stratum), paired within instance"
+      n: 9624
+      test_or_interval: "review-clustered paired bootstrap 95% CI on the mean
+                         difference, B = 20000"
+      sidedness: "two-sided -- no ordering is predicted"
+      correction_family: "Holm across the 3 explainer pairs"
+
+    F3:
+      question: "Is the explainer-vs-random separation SMALLER on the implicit
+                 stratum than on the explicit stratum? (P8)"
+      arms_rule: val_best_arm
+      arms: [deberta-v3-base_wce_text_pair]
+      explainers: [[shap, random], [lime, random], [ig, random]]
+      unit: "stratum contrast: the difference of two independent
+              review-clustered means (9,624 explicit vs 913 implicit)"
+      n: 10537
+      test_or_interval: "review-clustered bootstrap 95% CI on the difference of
+                         differences, B = 20000"
+      sidedness: "two-sided. The equivalence half of P8 is NOT adjudicated here:
+                  it is contrast F3e, at TOST +/-0.03. This field used
+                  to register the TIGHTER bound, contradicting the entry on the
+                  clause that decides half of P8 -- and the entry's own
+                  arithmetic says that bound could not have fired at n = 913 in
+                  ~594 reviews"
+      correction_family: "Holm across the 3 explainers"
+
+    P1:
+      question: "Does each explainer beat the random control on plausibility
+                 (token-F1 against the gold opinion span, at gold length)?"
+      arms_rule: val_best_arm
+      arms: [deberta-v3-base_wce_text_pair]
+      explainers: [[shap, random], [lime, random], [ig, random]]
+      unit: "test instance with a gold span, paired within instance"
+      n: 9624
+      test_or_interval: "review-clustered paired bootstrap 95% CI, B = 20000"
+      sidedness: "two-sided"
+      correction_family: "Holm across the 3 explainer-vs-random pairs"
+
+    F1soft:
+      question: "Does each explainer separate from the random control on the SOFT
+                 (probabilistic-masking) comprehensiveness variant, and does the
+                 soft variant ORDER the explainers the way hard erasure does?
+                 (P-SOFT)"
+      arms_rule: val_best_arm
+      arms: [deberta-v3-base_wce_text_pair]
+      explainers: [[shap, random], [lime, random], [ig, random]]
+      unit: "test instance (explicit stratum), paired within instance; the soft
+              value is the mean over 20 Bernoulli draws and `soft_sd` is its
+              Monte-Carlo SD"
+      n: 9624
+      test_or_interval: "review-clustered paired bootstrap 95% CI, B = 20000.
+                         DECLARED CONSEQUENCE: a soft difference whose
+                         distance to its bound is smaller than 2 x the mean
+                         `soft_sd` is reported UNDECIDED-AT-DRAWS, and the number
+                         of draws is raised once to 100 before any other change."
+      sidedness: "two-sided"
+      correction_family: "Holm across the 3 explainer-vs-random pairs, within the
+                          soft family"
+
+    P1i:
+      question: "On the IMPLICIT stratum, does each explainer still beat the
+                 random control on plausibility? (P14)"
+      arms_rule: val_best_arm
+      arms: [deberta-v3-base_wce_text_pair]
+      explainers: [[shap, random], [lime, random], [ig, random]]
+      unit: "test instance (implicit stratum) with a locatable gold span, paired
+              within instance"
+      n: 913
+      test_or_interval: "review-clustered paired bootstrap 95% CI on token-F1 at
+                         gold length, B = 20000. `has_gold_annotation` and
+                         `gold_annotated_not_locatable` are printed beside n."
+      sidedness: "two-sided"
+      correction_family: "Holm across the 3 explainer-vs-random pairs, within the
+                          implicit-plausibility family"
+
+    C1:
+      question: "Are plausibility and faithfulness only weakly correlated across
+                 instances? (P13)"
+      arms_rule: val_best_arm
+      arms: [deberta-v3-base_wce_text_pair]
+      explainers: [[shap, shap], [lime, lime], [ig, ig]]
+      unit: "test instance (explicit stratum): the per-instance pair
+              (token-F1 at gold length, AOPC-comprehensiveness under mask)"
+      n: 9624
+      test_or_interval: "Spearman rho per explainer with a review-clustered
+                         bootstrap 95% CI, B = 20000, adjudicated against 0.5"
+      sidedness: "two-sided"
+      correction_family: "Holm across the 3 explainers"
+
+    X1:
+      question: "Does faithfulness vary by aspect category? (P5) EXPLORATORY."
+      arms_rule: val_best_arm
+      arms: [deberta-v3-base_wce_text_pair]
+      explainers: [[shap, random], [lime, random], [ig, random]]
+      unit: "aspect category admitted at n >= 30 INSTANCES with n_reviews
+              printed; the statistic is the per-category mean
+              AOPC-comprehensiveness under `mask`, for each explainer AND for
+              `random`"
+      n: 9624
+      test_or_interval: "ONE Friedman across the admitted categories per
+                         explainer, with the number of admitted cells and
+                         n_reviews reported. NO other per-category statistic is
+                         reported, and no post-hoc pairwise test is run."
+      sidedness: "n/a -- EXPLORATORY, no verdict word is assigned"
+      correction_family: "none -- EXPLORATORY. Declared here so that the
+                          statistic cannot be chosen after the tables exist:
+                          exploratory is not a licence to pick."
+
+    X2:
+      question: "Are the pre-adapted model's explanations more faithful than the
+                 champion's? EXPLORATORY."
+      arms_rule: val_best_arm
+      arms: [deberta-v3-base_wce_text_pair]
+      explainers: [[shap, random], [lime, random], [ig, random]]
+      unit: "the 1,000 explicit test instances of arm A12, compared against the
+              SAME instances under the champion"
+      n: 1000
+      test_or_interval: "the observed difference in AOPC-comprehensiveness with a
+                         review-clustered 95% CI, B = 20000, reported with
+                         `explore: true` on every row"
+      sidedness: "n/a -- EXPLORATORY, no verdict word is assigned"
+      correction_family: "none -- EXPLORATORY. Not budget-matched, pre-training
+                          data not auditable; may not appear in a confirmatory
+                          table."
+
+    Q1:
+      question: "Is the plausible-but-unfaithful quadrant populated? (P12)"
+      arms_rule: val_best_arm
+      arms: [deberta-v3-base_wce_text_pair]
+      explainers: [[shap, random], [lime, random], [ig, random]]
+      unit: "explainer x axis, read as a 2x2 of two already-declared contrasts
+              (F1 and P1); no new test is run"
+      n: 9624
+      test_or_interval: "the F1 and P1 intervals, read jointly; NO additional
+                         test is declared and none may be run"
+      sidedness: "n/a -- a joint reading of two declared intervals"
+      correction_family: "inherits F1's and P1's Holm families; no new
+                          multiplicity is introduced"
+
+    F1s:
+      question: "Does each explainer separate from the random control on
+                 SUFFICIENCY (hard mask), on the explicit stratum?"
+      arms_rule: val_best_arm
+      arms: [deberta-v3-base_wce_text_pair]
+      explainers: [[shap, random], [lime, random], [ig, random]]
+      unit: "test instance (explicit stratum), paired within instance"
+      n: 9624
+      test_or_interval: "review-clustered paired bootstrap 95% CI on the mean
+                         difference in AOPC-sufficiency, B = 20000; Wilcoxon
+                         signed-rank as the declared companion"
+      sidedness: "two-sided. NOTE THE SIGN CONVENTION: sufficiency is
+                  p_full - p_kept and LOWER is more faithful, so a faithful
+                  explainer's difference against random is NEGATIVE. The entry
+                  states the direction beside every sufficiency number."
+      correction_family: "Holm across the 3 explainer-vs-random pairs, within the
+                          sufficiency family (not pooled with F1)"
+
+    F3e:
+      question: "Is the implicit stratum's separation from random EQUIVALENT to
+                 zero? (the equivalence half of P8)"
+      arms_rule: val_best_arm
+      arms: [deberta-v3-base_wce_text_pair]
+      explainers: [[shap, random], [lime, random], [ig, random]]
+      unit: "test instance (implicit stratum), paired within instance"
+      n: 913
+      test_or_interval: "TOST at +/-0.03 AOPC-comprehensiveness on a 90%
+                         review-clustered paired bootstrap interval, B = 20000.
+                         DECLARED CONSEQUENCE: if the preflight's measured 90%
+                         half-width on this stratum exceeds 0.015, F3e is
+                         reported INCONCLUSIVE-UNDERPOWERED and never as a failed
+                         equivalence. The OPERATIONAL bound is reported beside
+                         the nominal one."
+      sidedness: "equivalence (two one-sided tests)"
+      correction_family: "none -- the >=2-of-3 rule in P8 carries the
+                          multiplicity, and the entry says so"
+
+    P2:
+      question: "Does each explainer beat the random control on THRESHOLD-FREE
+                 plausibility (AUPRC against the gold rationale mask)?"
+      arms_rule: val_best_arm
+      arms: [deberta-v3-base_wce_text_pair]
+      explainers: [[shap, random], [lime, random], [ig, random]]
+      unit: "test instance whose rationale mask is non-degenerate on the
+              evaluated set, paired within instance"
+      n: 9624
+      test_or_interval: "review-clustered paired bootstrap 95% CI, B = 20000.
+                         n_defined is printed: AUPRC is None -- never 0.0 -- when
+                         the mask is degenerate, and the count of such instances
+                         is reported beside the mean"
+      sidedness: "two-sided"
+      correction_family: "Holm across the 3 explainer-vs-random pairs, within the
+                          plausibility family"
+
+    P3:
+      question: "Does plausibility differ between the implicit and explicit
+                 strata? (P14's descriptive companion)"
+      arms_rule: val_best_arm
+      arms: [deberta-v3-base_wce_text_pair]
+      explainers: [[shap, random], [lime, random], [ig, random]]
+      unit: "stratum contrast on token-F1 at gold length: two independent
+              review-clustered means (9,624 explicit vs 913 implicit)"
+      n: 10537
+      test_or_interval: "review-clustered bootstrap 95% CI on the difference of
+                         differences, B = 20000"
+      sidedness: "two-sided"
+      correction_family: "Holm across the 3 explainers"
+
+    A1:
+      question: "Does an explainer PAIR agree more with each other than either
+                 does with the random control? (P4b's null)"
+      arms_rule: val_best_arm
+      arms: [deberta-v3-base_wce_text_pair]
+      explainers: [[shap, lime], [shap, ig], [lime, ig]]
+      unit: "test instance (explicit stratum), paired within instance, at each k"
+      n: 9624
+      test_or_interval: "review-clustered paired bootstrap 95% CI on (pair
+                         agreement - that pair's mean agreement with random),
+                         B = 20000, computed separately for feature agreement and
+                         Kendall tau-b. The random|random pair is reported as the
+                         empirical floor."
+      sidedness: "two-sided"
+      correction_family: "Holm across the 3 explainer pairs, within each k"
+
+    A1t:
+      question: "Is the mean Kendall tau-b between two explainers below 0.5 over
+                 the candidate set? (P4b, first clause)"
+      arms_rule: val_best_arm
+      arms: [deberta-v3-base_wce_text_pair]
+      explainers: [[shap, lime], [shap, ig], [lime, ig]]
+      unit: "test instance (explicit stratum): the per-instance Kendall tau-b
+              over the candidate set, one value per pair"
+      n: 9624
+      test_or_interval: "review-clustered bootstrap 95% CI on the MEAN tau-b,
+                         B = 20000, adjudicated against 0.5"
+      sidedness: "two-sided"
+      correction_family: "Holm across the 3 explainer pairs, within the tau-b
+                          family (not pooled with A1's separation-from-random
+                          family, which answers a different question)"
+
+    A1g:
+      question: "Is SIGN agreement materially lower than RANK agreement for a
+                 given explainer pair? (P4b, second clause)"
+      arms_rule: val_best_arm
+      arms: [deberta-v3-base_wce_text_pair]
+      explainers: [[shap, lime], [shap, ig], [lime, ig]]
+      unit: "test instance (explicit stratum) at the primary k = 0.20: the
+              per-instance gap (rank_agreement - sign_agreement), paired within
+              instance"
+      n: 9624
+      test_or_interval: "review-clustered paired bootstrap 95% CI on the mean
+                         gap, B = 20000, adjudicated against 0"
+      sidedness: "two-sided -- sign agreement ABOVE rank agreement is impossible
+                  by construction only when the top-k sets coincide, so the
+                  other direction is a real and reportable outcome"
+      correction_family: "Holm across the 3 explainer pairs, within the gap
+                          family"
+
+    S1:
+      question: "How much of LIME's disagreement with the other explainers is its
+                 own seed noise? (P9)"
+      arms_rule: val_best_arm
+      arms: [deberta-v3-base_wce_text_pair]
+      explainers: [[lime, lime]]
+      unit: "VALIDATION instance (explicit): LIME across 3 explainer seeds, and
+              LIME vs shap / ig on the SAME instances"
+      n: 1000
+      test_or_interval: "descriptive: cross-seed Spearman and top-k Jaccard
+                         against cross-explainer Spearman and top-k Jaccard on
+                         the same instances, both with their sd. Reported as a
+                         LOWER BOUND on LIME's disagreement with anything else"
+      sidedness: "n/a -- descriptive"
+      correction_family: "none; carries no confirmatory claim"
+
+    O1:
+      question: "Does the explainer RANKING flip between the mask and delete
+                 operators? (P7)"
+      arms_rule: val_best_arm
+      arms: [deberta-v3-base_wce_text_pair]
+      explainers: [[shap, lime], [shap, ig], [lime, ig]]
+      unit: "test instance (explicit stratum), paired within instance"
+      n: 9624
+      test_or_interval: "the F2 intervals recomputed under `delete`; the reported
+                         quantity is whether any pair's SIGN changes"
+      sidedness: "two-sided"
+      correction_family: "Holm across the 3 pairs, computed within the delete
+                          family and reported as a robustness check"
+
+preadapted:
+  enabled: true
+  explore: true
+  budget_matched: false
+  provenance_auditable: false
+  model: yangheng/deberta-v3-base-absa-v1.1
+  hyperparams_alias: microsoft/deberta-v3-base
+  seeds: [42, 43, 44]
+  explain_seed: 42
+  n_instances: 1000
+  sample_seed: 20260901
+  note: >-
+    Reported as an EXPLORE arm and never in a confirmatory table. Its accuracy is
+    not comparable (not budget-matched, unauditable pre-training data, and its
+    pre-training corpora may overlap this test set in ways we cannot check). The
+    only question asked of it is whether its EXPLANATIONS behave differently, and
+    even that is descriptive.
+
+phases:
+  preadapted:
+    kind: grid
+    out_dir: runs/explanation_audit/preadapted
+    hyperparams_from: runs/classifier_benchmark/hp/hp_winners.json
+    hyperparams_keys: [lr, batch_size]
+    hyperparams_alias:
+      yangheng/deberta-v3-base-absa-v1.1: microsoft/deberta-v3-base
+    explore: true
+    checkpoint:
+      root: checkpoints
+      models: []
+      losses: []
+      seeds: []
+    defaults:
+      model: yangheng/deberta-v3-base-absa-v1.1
+      loss: wce
+      encoding: text_pair
+      epochs: 5
+      patience: 2
+      weight_decay: 0.01
+      max_length: 256
+      determinism: strict
+      g6_max_pairs: 0
+      g6_sample_seed: 0
+    grid:
+      seed: [42, 43, 44]
+
+inference:
+  batch_size: 64
+
+outputs:
+  attributions: attributions/
+  faithfulness: rows/faithfulness.csv
+  agreement: rows/agreement.csv
+  plausibility: rows/plausibility.csv
+  binding: rows/binding.csv
+  gates: gates/
+  summary: EVAL_SUMMARY.json
+  done_marker: DONE

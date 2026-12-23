@@ -1,0 +1,27 @@
+round_dir: category_model_training
+analysis_contract_ids: [W2.1-train, W2.2-train, G6t]
+
+original_arm:
+  runs_dir: runs/classifier_benchmark/headline/runs
+  preds_dir: runs/classifier_benchmark/headline/preds
+  tag: deberta-v3-base_wce_text_pair
+
+train:
+  model: microsoft/deberta-v3-base
+  loss: wce
+  encoding: text_pair
+  lr: 0.00002
+  batch_size: 16
+  weight_decay: 0.01
+  epochs: 5
+  patience: 2
+  max_length: 256
+  determinism: strict
+  seeds: [42, 43, 44, 45, 46]
+  target_inputs: [aspect_category, category_only]
+
+selection:
+  seed_rule: val_best_seed_within_arm
+
+prior:
+  subsets: [all, implicit]

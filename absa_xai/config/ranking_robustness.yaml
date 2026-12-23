@@ -1,0 +1,77 @@
+round: generalisation/ranking_robustness
+description: >-
+  Does the explainer ranking established in the explanation audit on one DeBERTa-v3 checkpoint hold
+  on other ARCHITECTURES? Measured on the same validation instances for every
+  model, read out as a ranking of rankings, never as a level.
+
+results_tree: main
+preregistration:
+  round_id: R5
+is_evidence_of: >-
+  whether the ORDINAL ranking of {shap, lime, ig, random} by within-model
+  AOPC-comprehensiveness (operator mask, hard erasure) is the same across three
+  fine-tuned encoder architectures, on one fixed set of EduRABSA VALIDATION
+  instances
+is_not_evidence_of: >-
+  any comparison of AOPC VALUES across models; any
+  claim that one architecture is more explainable than another; anything about
+  the test split; anything about a corpus other than EduRABSA
+
+out_dir: runs/generalisation/ranking_robustness
+
+ranking_robustness:
+  enabled: true
+
+models:
+  - name: deberta-v3-base_wce_text_pair_seed42
+    checkpoint: runs/classifier_benchmark/headline/checkpoints/deberta-v3-base_wce_text_pair_seed42
+    encoding: text_pair
+    max_length: 256
+    role: champion
+  - name: roberta-base_wce_text_pair_seed42
+    checkpoint: runs/classifier_benchmark/headline/checkpoints/roberta-base_wce_text_pair_seed42
+    encoding: text_pair
+    max_length: 256
+    role: architecture_contrast
+  - name: distilbert-base-uncased_wce_text_pair_seed42
+    checkpoint: runs/classifier_benchmark/headline/checkpoints/distilbert-base-uncased_wce_text_pair_seed42
+    encoding: text_pair
+    max_length: 256
+    role: architecture_contrast
+
+sample:
+  split: val
+  n: 900
+  sample_seed: 20260909
+  stratify: is_implicit_aspect
+  min_implicit: 60
+
+explainers: [shap, lime, ig, random]
+explainer_seed: 20260901
+
+explainer_config:
+  shap: {max_evals: 500, fixed_context: null, batch_size: 64,
+         collapse_mask_token: false}
+  lime: {num_samples: 2000, kernel_width: 25, distance_metric: cosine}
+  ig: {n_steps: 50, internal_batch_size: 16}
+  random: {}
+
+faithfulness:
+  k_fractions: [0.05, 0.10, 0.20, 0.50]
+  operators: [mask]
+  primary_operator: mask
+  exclude_aspect: true
+  rank_by_absolute: false
+  soft_draws: 0
+  soft_seed: 20260901
+  mask_token: null
+  control_draws: 3
+
+inference:
+  batch_size: 64
+
+readout:
+  within_model_ranking: true
+  within_model_pairwise_wilcoxon: true
+  cross_model_kendall_tau_of_rankings: true
+  cross_model_aopc_difference: false
