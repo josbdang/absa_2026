@@ -1,0 +1,4 @@
+stratum,n_instances,n_words_mean,n_words_median,n_words_p90,n_gold_mean,ratio_n,ratio_mean,ratio_median,mannwhitney_u,mannwhitney_p,rank_biserial_implicit_minus_explicit,ratio_of_mean_ratios_implicit_over_explicit
+explicit,9624.0,57.92456359102244,53.0,96.0,3.8599334995843724,9621.0,0.09613899880114544,0.0650887573964497,,,,
+implicit,913.0,39.93209200438116,33.0,66.0,4.997809419496167,913.0,0.23410724199310406,0.14285714285714285,,,,
+contrast_implicit_minus_explicit,,,,,,,,,6331074.0,4.737826833878457e-108,-0.441505796978201,2.435091325189823

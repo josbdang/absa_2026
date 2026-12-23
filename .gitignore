@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+.hf_cache/
+data/raw/
+data/external/
+data/processed/
+data/sealed_derived/
+runs/
+runs_smoke/

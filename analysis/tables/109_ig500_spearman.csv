@@ -1,0 +1,5 @@
+family,ref_set,stratum,explainer,variant,point,ci_lo,ci_hi,n,B,method,t71_point,t71_ci_lo,t71_ci_hi,n_t71
+C1_spearman,full,explicit,ig,instance_level,0.34541577785324074,0.325183883367523,0.3650717116334786,9621,20000,"review-clustered percentile, exact per-replicate re-ranking",0.3384166554523482,0.31831011484731947,0.3583275842462197,9621
+C1_spearman,full,implicit,ig,instance_level,0.056797695140974394,-0.0029927706168767646,0.122114292864129,913,2000,"review-clustered percentile, exact per-replicate re-ranking",0.06943132924919347,0.005977529048492133,0.13492540637456357,913
+C1_spearman,unique_input,explicit,ig,instance_level,0.4821840426486248,0.4549552887145767,0.5084270257761798,4044,20000,"review-clustered percentile, exact per-replicate re-ranking",0.4820442014576135,0.4549906413428442,0.508324740025289,4044
+C1_spearman,unique_input,implicit,ig,instance_level,0.15793849741524799,0.05693954997001801,0.26565593457344266,389,2000,"review-clustered percentile, exact per-replicate re-ranking",0.1605759147455608,0.060993813005845166,0.26539159245896926,389

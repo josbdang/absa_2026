@@ -1,0 +1,13 @@
+model,explainer,rank,mean_aopc_within_model,n_instances,n_reviews
+deberta-v3-base_wce_text_pair_seed42,lime,1.0,0.5456491457337931,900,447.0
+deberta-v3-base_wce_text_pair_seed42,shap,2.0,0.4767712878557844,900,447.0
+deberta-v3-base_wce_text_pair_seed42,ig,3.0,0.3424998873428962,900,447.0
+deberta-v3-base_wce_text_pair_seed42,random,4.0,0.09949971356614837,900,447.0
+distilbert-base-uncased_wce_text_pair_seed42,lime,1.0,0.5716281879838789,900,447.0
+distilbert-base-uncased_wce_text_pair_seed42,shap,2.0,0.5229336482990766,900,447.0
+distilbert-base-uncased_wce_text_pair_seed42,ig,3.0,0.5086988363382019,900,447.0
+distilbert-base-uncased_wce_text_pair_seed42,random,4.0,0.11616587448524548,900,447.0
+roberta-base_wce_text_pair_seed42,lime,1.0,0.5152759052676427,900,447.0
+roberta-base_wce_text_pair_seed42,shap,2.0,0.4418224419184359,900,447.0
+roberta-base_wce_text_pair_seed42,ig,3.0,0.3412771413836324,900,447.0
+roberta-base_wce_text_pair_seed42,random,4.0,0.06595380370078294,900,447.0

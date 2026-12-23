@@ -1,0 +1,4 @@
+split,n_reviews,n_instances,pos,neg,neu,pos_pct,neg_pct,neu_pct,review_type_teacher,review_type_course,review_type_university,implicit_aspects,implicit_aspects_pct,with_gold_rationale,seed
+train,3338,14035,8141,4426,1468,58.00,31.54,10.46,7528,5600,907,1303,9.2839,14035,42
+val,591,2456,1433,778,245,58.35,31.68,9.98,1332,962,162,237,9.6498,2456,42
+test,2460,10537,5994,3494,1049,56.89,33.16,9.96,5667,4248,622,913,8.6647,10537,42

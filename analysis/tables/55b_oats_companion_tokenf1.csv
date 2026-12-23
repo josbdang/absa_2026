@@ -1,0 +1,4 @@
+explainer,rho_point,ci95_lo,ci95_hi,n_instances,n_clusters,n_resamples,bootstrap_seed,wholly_inside_pm05,wholly_outside_pm05,n_retained_of_test,plausibility_metric,registered
+shap,0.05721466173052795,0.001311959146120817,0.11302357446387344,1277,336,20000,20260917,True,False,1277,token_f1,False
+lime,-0.09520551281122538,-0.1535512136768907,-0.03755980296017448,1277,336,20000,20260917,True,False,1277,token_f1,False
+ig,0.3495070333135822,0.289727809532595,0.4055416777874144,1277,336,20000,20260917,True,False,1277,token_f1,False

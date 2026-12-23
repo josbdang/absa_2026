@@ -1,0 +1,2 @@
+quantity,n_checked,n_agree,agreement,wilson95_lo,wilson95_hi,n_locator_absent,n_repeated_occurrence,agreement_when_repeated,verdict
+"P-O5: locator agreement with OATS inclusive character offsets, train+val",4769,4743,0.9945481232962885,0.9920234654574193,0.9962766992762128,0,57,0.543859649122807,CONFIRMED (Wilson lower bound 0.9920 >= 0.95)

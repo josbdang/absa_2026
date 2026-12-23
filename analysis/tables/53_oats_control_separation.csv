@@ -1,0 +1,4 @@
+explainer,quantity,point,ci95_lo,ci95_hi,n_instances,n_clusters,n_resamples,bootstrap_seed,separates_from_random_95,S,verdict
+shap,AOPC-comprehensiveness(explainer) minus AOPC-comprehensiveness(random),0.2339212309367034,0.2115271696086417,0.2563926989511271,1597,341,20000,20260917,True,3,CONFIRMED
+lime,AOPC-comprehensiveness(explainer) minus AOPC-comprehensiveness(random),0.29482763015127816,0.27157451154210965,0.318388264114722,1597,341,20000,20260917,True,3,CONFIRMED
+ig,AOPC-comprehensiveness(explainer) minus AOPC-comprehensiveness(random),0.1107277454362284,0.09130141501367434,0.13052696629580607,1597,341,20000,20260917,True,3,CONFIRMED

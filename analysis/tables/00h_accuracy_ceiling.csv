@@ -1,0 +1,9 @@
+split,input_includes_category,text_normalised,quadruplets,distinct_model_inputs,inputs_with_conflicting_labels,quadruplets_in_conflicting_inputs,min_possible_errors,irreducible_error_pct,exact_accuracy_ceiling_pct
+train_val,False,False,16500,10248,1140,3368,1301,7.885,92.115
+train_val,True,False,16500,13220,666,1590,696,4.218,95.782
+train_val,False,True,16500,10093,1168,3504,1339,8.115,91.885
+train_val,True,True,16500,13119,683,1646,715,4.333,95.667
+dev_test,False,False,10537,6531,714,2058,811,7.697,92.303
+dev_test,True,False,10537,8437,407,953,428,4.062,95.938
+dev_test,False,True,10537,6436,729,2132,835,7.924,92.076
+dev_test,True,True,10537,8374,412,980,437,4.147,95.853

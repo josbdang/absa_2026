@@ -1,0 +1,4 @@
+stratum,n_instances,n_repeated,share_repeated,definition
+explicit,9624,317,0.03293848711554447,"repeated iff opinion_occurrences > 1 (case-insensitive, overlapping occurrences counted, absa_v1.encoding.span_occurrences); locate_span marks only the FIRST such occurrence"
+implicit,913,12,0.013143483023001095,"repeated iff opinion_occurrences > 1 (case-insensitive, overlapping occurrences counted, absa_v1.encoding.span_occurrences); locate_span marks only the FIRST such occurrence"
+ALL,10537,329,0.031223308342032838,"repeated iff opinion_occurrences > 1 (case-insensitive, overlapping occurrences counted, absa_v1.encoding.span_occurrences); locate_span marks only the FIRST such occurrence"

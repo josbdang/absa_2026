@@ -1,0 +1,22 @@
+arm,n_seeds,is_asc,data_variant,loss,g6_status,g6_n_form_identical_pairs,g6_n_reviews,g6_mean,g6_std,g6_min,g6_max,g6_floor,g6_pass,g7c_ce_reweighting_fraction_final,g7c_wce_effective_class_ratio_final,g7c_wce_mean_sample_weight_final,g7c_focal_modulation_mean_final,g7c_focal_frac_downweighted_90pct_final,g7c_focal_mean_pt_final
+deberta-v3-base_ce_text_pair,5,True,asc,ce,DEFINED,2071.0,424.0,0.34466441332689524,0.015001288305717928,0.3288266537904394,0.36262675036214387,0.17648,True,0.0,,,,,
+deberta-v3-base_wce_text_pair,5,True,asc,wce,DEFINED,2071.0,424.0,0.35519072911636884,0.012695598505988438,0.3462095605987446,0.3761467889908257,0.17648,True,,4.878509683609009,0.9993677048683166,,,
+deberta-v3-base_focal_g2_text_pair,5,True,asc,focal_g2,DEFINED,2071.0,424.0,0.34244326412361176,0.017775490665137294,0.32592950265572185,0.3655239014968614,0.17648,True,,,,0.09618988008797168,0.7082499999999999,0.758039027929306
+deberta-v3-base_ce_text_pair__threshold,5,True,asc,n/a (not trained),NOT APPLICABLE (untrained floor),,,,,,,,,,,,,,
+roberta-base_ce_text_pair,5,True,asc,ce,DEFINED,2071.0,424.0,0.36166103331723803,0.013489826214098498,0.34138097537421536,0.37469821342346693,0.17648,True,0.0,,,,,
+roberta-base_wce_text_pair,5,True,asc,wce,DEFINED,2071.0,424.0,0.38203766296475133,0.006899979016087407,0.37083534524384354,0.3877353935296958,0.17648,True,,5.4122143115997305,0.9909085423946381,,,
+roberta-base_focal_g2_text_pair,5,True,asc,focal_g2,DEFINED,2071.0,424.0,0.3541284403669725,0.011347688945296409,0.34138097537421536,0.3660067600193143,0.17648,True,,,,0.10464707911014556,0.6958749999999999,0.7419430649280547
+roberta-base_ce_text_pair__threshold,5,True,asc,n/a (not trained),NOT APPLICABLE (untrained floor),,,,,,,,,,,,,,
+bert-base-uncased_ce_text_pair,5,True,asc,ce,DEFINED,2071.0,424.0,0.3679381941091261,0.01630675498867048,0.34669241912119747,0.3901496861419604,0.17648,True,0.0,,,,,
+bert-base-uncased_wce_text_pair,5,True,asc,wce,DEFINED,2071.0,424.0,0.3757605021728634,0.011770264567016317,0.3606953162723322,0.3911154031868663,0.17648,True,,4.922985069274903,1.0049836542606354,,,
+bert-base-uncased_focal_g2_text_pair,5,True,asc,focal_g2,DEFINED,2071.0,424.0,0.3601158860453887,0.016901427825325256,0.3462095605987446,0.38870111057460166,0.17648,True,,,,0.09923915562033654,0.7192500000000001,0.7536048240661621
+bert-base-uncased_ce_text_pair__threshold,5,True,asc,n/a (not trained),NOT APPLICABLE (untrained floor),,,,,,,,,,,,,,
+distilbert-base-uncased_ce_text_pair,5,True,asc,ce,DEFINED,2071.0,424.0,0.3629164654756156,0.006189259370029676,0.3582810236600676,0.37083534524384354,0.17648,True,0.0,,,,,
+distilbert-base-uncased_wce_text_pair,5,True,asc,wce,DEFINED,2071.0,424.0,0.3883148237566393,0.012430207727060754,0.3785610816030903,0.4094640270400773,0.17648,True,,5.4122143115997305,0.9909085423946381,,,
+distilbert-base-uncased_focal_g2_text_pair,5,True,asc,focal_g2,DEFINED,2071.0,424.0,0.35586673104780303,0.004555278190273584,0.3515210043457267,0.36166103331723803,0.17648,True,,,,0.10872752252221107,0.68075,0.7321668109893797
+distilbert-base-uncased_ce_text_pair__threshold,5,True,asc,n/a (not trained),NOT APPLICABLE (untrained floor),,,,,,,,,,,,,,
+roberta-base_ce_text_pair_doclevel,5,False,asc,ce,DEFINED,2071.0,424.0,0.0,0.0,0.0,0.0,0.17648,,0.0,,,,,
+roberta-base_ce_text_pair_doclevel_overall,5,False,doclevel_overall,ce,UNDEFINED (g6_n_pairs = 0),0.0,0.0,,,,,0.17648,,0.0,,,,,
+svm_tfidf,5,True,asc,n/a (not trained),NOT APPLICABLE (untrained floor),,,,,,,,,,,,,,
+majority,1,False,asc,n/a (not trained),NOT APPLICABLE (untrained floor),,,,,,,,,,,,,,
+vader,1,False,asc,n/a (not trained),NOT APPLICABLE (untrained floor),,,,,,,,,,,,,,

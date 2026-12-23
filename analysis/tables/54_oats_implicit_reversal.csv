@@ -1,0 +1,2 @@
+quantity,point,ci95_lo,ci95_hi,ci90_lo,ci90_hi,equivalence_bound,n_implicit,n_explicit,n_clusters,n_resamples,bootstrap_seed,branch1_95lo_gt0,branch2_90ci_inside_bound,verdict,negligible_magnitude_caveat,r3_edurabsa_reference_gap
+D_rand = AOPC-comprehensiveness(random|implicit) - AOPC-comprehensiveness(random|explicit),0.01379056732330286,-0.007249167732687258,0.03596412152187404,-0.0038783649477248804,0.03208551634805789,0.025,520,1077,341,20000,20260917,False,False,INCONCLUSIVE,False,0.0537
